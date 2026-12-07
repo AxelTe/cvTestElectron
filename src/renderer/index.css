@@ -49,9 +49,10 @@ canvas {
 
 input[type="range"] {
     width: 90%;
+    height: 2vh;
     accent-color: var(--color3);
     cursor: pointer;
-    margin: 5%
+    margin: 2%
 }
 
 video {
@@ -239,8 +240,9 @@ video {
 .slider-header {
     display: flex;
     justify-content: space-between;
-    font-size: 14px;
-    margin: 5%;
+    font-size: 1.5vh;
+    margin: 2%;
+    margin-top: 5%;
 }
 
 /*

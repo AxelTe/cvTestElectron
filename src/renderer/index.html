@@ -23,33 +23,33 @@
   <aside class="sidebar" id="parameterSBar" aria-hidden="true">
     <div class="tableRow" id="paramBtnLine">
       <div>Parameter</div>
+      <button class="tableElemBtn" id="saveMenuBtn">&#xe161;</button>
       <button class="tableElemBtn" id="closeMenuBtn" aria-label="close parameter sidebar">&times;</button>
     </div>
     <div class="slider-container" id="paramMainFrame">
-      <br>
       <div class="slider-header">
         <label for="gradTh">gradient threshold</label>
         <output id="gradTh" for="gradTh">10</output>
       </div>
       <input type="range" id="gradThSlider" min="0" max="100" value="10">
-      <br>
+
       <div class="slider-header">
         <label for="curvBd">curvarture window size</label>
-        <output id="curvBd" for="curvBd">10</output>
+        <output id="curvBd" for="curvBd">20</output>
       </div>
-      <input type="range" id="curvBdSlider" min="0" max="100" value="10">
-      <br>
+      <input type="range" id="curvBdSlider" min="0" max="100" value="20">
+      
       <div class="slider-header">
         <label for="curvTh">straight line curvarture threshold</label>
-        <output id="curvTh" for="curvTh">10</output>
+        <output id="curvTh" for="curvTh">1.0</output>
       </div>
-      <input type="range" id="curvThSlider" min="0" max="100" value="10">
-      <br>
+      <input type="range" id="curvThSlider" min="0" max="5" value="1" step="0.01">
+      
       <div class="slider-header">
         <label for="lineTh">straight line threhold</label>
-        <output id="lineTh" for="lineTh">10</output>
+        <output id="lineTh" for="lineTh">1.0</output>
       </div>
-      <input type="range" id="lineThSlider" min="0" max="100" value="10">
+      <input type="range" id="lineThSlider" min="0" max="5" value="1" step="0.01">
     </div>
   </aside>
 

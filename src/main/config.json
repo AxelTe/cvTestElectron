@@ -1,15 +1,15 @@
 {
   "imgDisp": {
-    "edgeMode": 1
+    "edgeMode": 4
   },
   "imgseq": {
-    "path": "C:\\Users\\axelt.FUTURESHAPE\\Desktop\\projects\\sequences\\MI9-chess_dsc4_ct80ms",
-    "seqname": "MI9-chess_dsc4_ct80ms.json",
+    "path": "C:\\Users\\axelt.FUTURESHAPE\\Desktop\\projects\\sequences\\testMuster2026-03-30",
+    "seqname": "testMuster2026-03-30.json",
     "last": 1
   },
   "processing": {
-    "imagePyramids": 1,
-    "gradThLow": 4,
+    "imagePyramids": 3,
+    "gradThLow": 8,
     "gradThHigh": 4,
     "curvBd": 20,
     "curvTh": 0.6,

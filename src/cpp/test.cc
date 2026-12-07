@@ -111,6 +111,7 @@ Napi::Value process(const Napi::CallbackInfo &info)
     returnStr += ", nofconts: " + std::to_string(imgLevels[0].contoursL.size());
     cvtCurvatureContours(imgLevels[0].edgesL, imgLevels[0].contoursL, 5);
     cvtLineDetection(imgLevels[0].edgesL, imgLevels[0].contoursL, imgLevels[0].linesL, curvBd/2, curvTh, lineTh);
+    cvtCircleDetection(imgLevels[0].edgesL, imgLevels[0].contoursL, imgLevels[0].circlesL);
     cvtTimerValues(&imgLevels[0].procTime);
     // cvtEdges2Contours(imgLevels[0].edgesL);
     // cvtEdgHistogram(imgLevels[0].edgesL, imgLevels[0].histEdges);
@@ -131,6 +132,7 @@ Napi::Value process(const Napi::CallbackInfo &info)
         cvtLinkContours(imgLevels[i].edgesL, imgLevels[i].contoursL,  gradThLow+2);
         cvtCurvatureContours(imgLevels[i].edgesL, imgLevels[i].contoursL, curvBd);
         cvtLineDetection(imgLevels[i].edgesL, imgLevels[i].contoursL, imgLevels[i].linesL, curvBd/2, curvTh, lineTh);
+        cvtCircleDetection(imgLevels[i].edgesL, imgLevels[i].contoursL, imgLevels[i].circlesL);
         cvtTimerValues(&imgLevels[i].procTime);
     }
 
@@ -160,7 +162,7 @@ Napi::Array getHistEdges(const Napi::CallbackInfo &info)
 Napi::Value getEdgeData(const Napi::CallbackInfo &info)
 {
     int levels = imgLevels.size();
-    int nofEdges, nofConts, nofLines;
+    int nofEdges, nofConts, nofLines, nofCircles;
     Napi::Env env = info.Env();
 
     Napi::Array result = Napi::Array::New(env, levels);
@@ -170,9 +172,11 @@ Napi::Value getEdgeData(const Napi::CallbackInfo &info)
         nofEdges = imgLevels[l].edgesL.size();
         nofConts = imgLevels[l].contoursL.size();
         nofLines = imgLevels[l].linesL.size();
+        nofCircles = imgLevels[l].circlesL.size();
         Napi::Array edges = Napi::Array::New(env, nofEdges);
         Napi::Array conts = Napi::Array::New(env, nofConts);
         Napi::Array lines = Napi::Array::New(env, nofLines);
+        Napi::Array circles = Napi::Array::New(env, nofCircles);
         Napi::Array edgHist = Napi::Array::New(env, imgLevels[l].histEdges.size());
 
         std::vector<edge>::iterator edgPt = imgLevels[l].edgesL.begin();
@@ -217,6 +221,19 @@ Napi::Value getEdgeData(const Napi::CallbackInfo &info)
             lines[i] = obj;
         }
 
+        std::vector<circle>::iterator circlePtr = imgLevels[l].circlesL.begin();
+        for (size_t i = 0; i < nofCircles; ++i, ++circlePtr)
+        {
+            Napi::Object obj = Napi::Object::New(env);
+            // Map C++ struct properties to JS Object keys
+            // xc, yc, radius, nofPnts
+            obj.Set("xc", Napi::Number::New(env, circlePtr->xc));
+            obj.Set("yc", Napi::Number::New(env, circlePtr->yc));
+            obj.Set("radius", Napi::Number::New(env, circlePtr->radius));
+            obj.Set("nofPnts", Napi::Number::New(env, circlePtr->nofPnts));
+            circles[i] = obj;
+        }
+
         for (size_t i = 0; i < imgLevels[l].histEdges.size(); ++i)
         {
             edgHist.Set(i, Napi::Number::New(env, imgLevels[l].histEdges[i]));
@@ -228,6 +245,7 @@ Napi::Value getEdgeData(const Napi::CallbackInfo &info)
         level.Set("conts", conts);
         //level.Set("edgHist", edgHist);
         level.Set("lines", lines);
+        level.Set("circles", circles);
 
         result.Set(l, level);
     }
@@ -249,10 +267,12 @@ Napi::Value getTimerValues(const Napi::CallbackInfo &info)
     Napi::Array _cvtLinkContours = Napi::Array::New(env, imgLevels.size());
     Napi::Array _cvtCurvatureContours = Napi::Array::New(env, imgLevels.size());
     Napi::Array _cvtLineDetection = Napi::Array::New(env, imgLevels.size());
+    Napi::Array _cvtCircleDetection = Napi::Array::New(env, imgLevels.size());
     Napi::Array _nofPixels = Napi::Array::New(env, imgLevels.size());
     Napi::Array _nofEdges = Napi::Array::New(env, imgLevels.size());
     Napi::Array _nofConts = Napi::Array::New(env, imgLevels.size());
     Napi::Array _nofLines = Napi::Array::New(env, imgLevels.size());
+    Napi::Array _nofCircles = Napi::Array::New(env, imgLevels.size());
     for (int i = 0; i < imgLevels.size(); i++)
     {
         _cvtRGBA2Grey.Set(i, Napi::Number::New(env, imgLevels[i].procTime.cvtRGBA2Grey));
@@ -265,11 +285,13 @@ Napi::Value getTimerValues(const Napi::CallbackInfo &info)
         _cvtLinkContours.Set(i, Napi::Number::New(env, imgLevels[i].procTime.cvtLinkContours));
         _cvtCurvatureContours.Set(i, Napi::Number::New(env, imgLevels[i].procTime.cvtCurvatureContours));
         _cvtLineDetection.Set(i, Napi::Number::New(env, imgLevels[i].procTime.cvtLineDetection));
+        _cvtCircleDetection.Set(i, Napi::Number::New(env, imgLevels[i].procTime.cvtCircleDetection));
         //
         _nofPixels.Set(i, Napi::Number::New(env, imgLevels[i].greyI_float.size()));
         _nofEdges.Set(i, Napi::Number::New(env, imgLevels[i].edgesL.size()));
         _nofConts.Set(i, Napi::Number::New(env, imgLevels[i].contoursL.size()));
         _nofLines.Set(i, Napi::Number::New(env, imgLevels[i].linesL.size()));
+        _nofCircles.Set(i, Napi::Number::New(env, imgLevels[i].circlesL.size()));
     }
 
     Napi::Object result = Napi::Object::New(env);
@@ -283,10 +305,12 @@ Napi::Value getTimerValues(const Napi::CallbackInfo &info)
     result.Set(Napi::String::New(env, "cvtLinkContours"), _cvtLinkContours);
     result.Set(Napi::String::New(env, "cvtCurvatureContours"), _cvtCurvatureContours);
     result.Set(Napi::String::New(env, "cvtLineDetection"), _cvtLineDetection);
+    result.Set(Napi::String::New(env, "cvtCircleDetection"), _cvtCircleDetection);
     result.Set(Napi::String::New(env, "nofPixels"), _nofPixels);
     result.Set(Napi::String::New(env, "nofEdges"), _nofEdges);
     result.Set(Napi::String::New(env, "nofConts"), _nofConts);
     result.Set(Napi::String::New(env, "nofLines"), _nofLines);
+    result.Set(Napi::String::New(env, "nofCircles"), _nofCircles);
 
     return result;
 }
@@ -360,6 +384,22 @@ Napi::Value show(const Napi::CallbackInfo &info)
     switch (mode)
     {
     // pyramid level
+    case 14:
+        // edges on mag level
+        cvtVal2RGBA(128, pixels, (cols*rows));
+        icols = cols;
+        irows = rows;
+        ix0 = 0;
+        for (i = 1; i < nofLevels; i++)
+        {
+            icols >>= 1;
+            irows >>= 1;
+            //cvtConts2RGBA(imgLevels[i].contoursL, imgLevels[i].edgesL, pixels, curvTh, irows, icols, 0, 0);
+            cvtDrawLines2RGBA(imgLevels[i].linesL, imgLevels[i].edgesL, pixels, rows, cols, 0, ix0, {255, 255, 0});
+            cvtDrawCircles2RGBA(imgLevels[i].circlesL, imgLevels[i].edgesL, pixels, rows, cols, 0, ix0, {0, 255, 255});
+            ix0 += icols;
+        }
+        break;
     case 13:
         // edges
         icols = cols;
@@ -424,7 +464,8 @@ Napi::Value show(const Napi::CallbackInfo &info)
         // edges on mag level
         cvtVal2RGBA(128, pixels, size);
         cvtConts2RGBA(imgLevels[0].contoursL, imgLevels[0].edgesL, pixels, curvTh, rows, cols, 0, 0);
-        cvtLines2RGBA(imgLevels[0].linesL, imgLevels[0].edgesL, pixels, rows, cols, 0, 0);
+        cvtDrawLines2RGBA(imgLevels[0].linesL, imgLevels[0].edgesL, pixels, rows, cols, 0, 0, {255, 255, 0});
+        cvtDrawCircles2RGBA(imgLevels[0].circlesL, imgLevels[0].edgesL, pixels, rows, cols, 0, 0, {0, 255, 255});
         break;
     case 3:
         // edges on mag level

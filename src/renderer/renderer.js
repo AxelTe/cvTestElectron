@@ -31,6 +31,7 @@ let moc = new mouseOnCanvas(
 //---------------------------------------------
 //
 let paramBtn = document.getElementById('parameterBtn');    
+let paramSaveBtn = document.getElementById('saveMenuBtn');
 let paramCloseBtn = document.getElementById('closeMenuBtn');
 let paramSBar = document.getElementById('parameterSBar');
 let inputBtn = document.getElementById('inputBtn');
@@ -44,34 +45,27 @@ paramBtn.addEventListener('click', async () => {
   paramSBar.classList.add('open');
   paramSBar.setAttribute('aria-hidden', 'false');
   //
-  let el = document.getElementById("btnLine");
-  el.style.width = "75%";
-  el.style.left = "25%";
-  //
   el = document.getElementById("mainFrame");
   el.style.width = "75%";
   el.style.left = "25%";
   //
-  el = document.getElementById("footLine");
-  el.style.width = "75%";
-  el.style.left = "25%";
+});
+
+paramSaveBtn.addEventListener('click', async () => {
+  //
+  let msg = {meaning: "saveParameters"};
+  window.electronAPI.loadFromRoot(msg);
   //
 });
 
 paramCloseBtn.addEventListener('click', async () => {
   paramSBar.classList.remove('open');
   paramSBar.setAttribute('aria-hidden', 'true');
-  let el = document.getElementById("btnLine");
-  el.style.width = "100%";
-  el.style.left = "0%";
   //
   el = document.getElementById("mainFrame");
   el.style.width = "100%";
   el.style.left = "0%";
   //
-  el = document.getElementById("footLine");
-  el.style.width = "100%";
-  el.style.left = "0%";
 });
     
 inputBtn.addEventListener('click', async () => {
@@ -143,11 +137,38 @@ resetBtn.addEventListener('click', async () => {
 //---------------------------------------------
 //
 let gradThSlider = document.getElementById('gradThSlider');
+let curvBdSlider = document.getElementById('curvBdSlider');
+let curvThSlider = document.getElementById('curvThSlider');
+let lineThSlider = document.getElementById('lineThSlider');
 
 gradThSlider.addEventListener('change', async (el) => {
   console.log("gradThSlider value change", el.target.value);
   let msg = {meaning: "newGradThLow", value: el.target.value};
   let elem = document.getElementById("gradTh");
+  elem.innerText = el.target.value;
+  window.electronAPI.loadFromRoot(msg);
+});
+
+curvBdSlider.addEventListener('change', async (el) => {
+  console.log("curvBdSlider value change", el.target.value);
+  let msg = {meaning: "newCurvBd", value: el.target.value};
+  let elem = document.getElementById("curvBd");
+  elem.innerText = el.target.value;
+  window.electronAPI.loadFromRoot(msg);
+});
+
+curvThSlider.addEventListener('change', async (el) => {
+  console.log("curvThSlider value change", el.target.value);
+  let msg = {meaning: "newCurvTh", value: el.target.value};
+  let elem = document.getElementById("curvTh");
+  elem.innerText = el.target.value;
+  window.electronAPI.loadFromRoot(msg);
+});
+
+lineThSlider.addEventListener('change', async (el) => {
+  console.log("lineThSlider value change", el.target.value);
+  let msg = {meaning: "newLineThLow", value: el.target.value};
+  let elem = document.getElementById("lineTh");
   elem.innerText = el.target.value;
   window.electronAPI.loadFromRoot(msg);
 });
@@ -217,6 +238,9 @@ window.electronAPI.onInfo((msg) => {
     console.log(Date.now(), "edgeData");
     imgDisp.edgeData = msg.edgeData;
     switch(imgDisp.config.edgeMode){
+      case 4: 
+        imgDisp.circles();
+        break;
       case 3: 
         imgDisp.lines();
         break;
@@ -234,6 +258,21 @@ window.electronAPI.onInfo((msg) => {
   if (msg.hasOwnProperty("dispConfig")) {
     console.log("dispConfig");
     imgDisp.config = msg.dispConfig;
+  }
+  if (msg.hasOwnProperty("processing")) {
+    console.log("processing");
+    //
+    document.getElementById("gradTh").innerText = msg.processing.gradThLow;
+    document.getElementById("gradThSlider").value = msg.processing.gradThLow;
+    //
+    document.getElementById("curvBd").innerText = msg.processing.curvBd;
+    document.getElementById("curvBdSlider").value = msg.processing.curvBd;
+    //
+    document.getElementById("curvTh").innerText = msg.processing.curvTh;
+    document.getElementById("curvThSlider").value = msg.processing.curvTh;
+    //
+    document.getElementById("lineTh").innerText = msg.processing.lineTh;
+    document.getElementById("lineThSlider").value = msg.processing.lineTh;
   }
 });
 

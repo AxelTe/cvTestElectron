@@ -29,13 +29,13 @@ const createWindow = () => {
 
   mainWin.webContents.on('did-finish-load', () => {
     console.log("main browser window ready");
-    sendInfoToMainGUI({"dispConfig": config.imgDisp});
+    sendInfoToMainGUI({ "dispConfig": config.imgDisp, "processing": config.processing });
     imgseq.start(config.imgseq, config.processing);
   });
 
   mainWin.on("close", () => {
     console.log("main browser window closes");
-    if( imgPyramidWin !== undefined){
+    if (imgPyramidWin !== undefined) {
       imgPyramidWin.close();
       imgPyramidWin = undefined;
     }
@@ -92,7 +92,7 @@ app.whenReady().then(() => {
   })
 
   createWindow();
-  if(config.processing.imagePyramids > 1) createPyramidWin();
+  if (config.processing.imagePyramids > 1) createPyramidWin();
 
 })
 
@@ -174,7 +174,14 @@ ipcMain.on('loadFromRoot', (event, data) => {
   console.log("loadFromRoot", data);
   if (data.hasOwnProperty("runMode")) runMode = data.runMode;
   if (data.hasOwnProperty("meaning")) {
-    switch(data.meaning){
+    switch (data.meaning) {
+      case "saveParameters":
+        try {
+          fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+        } catch (error) {
+          sendErrorToUI("can not write " + configFile);
+        }
+        break
       case "loadFromRoot":
         imgseq.loadImg(data.id, data.rows, data.cols);
         break;
@@ -182,9 +189,21 @@ ipcMain.on('loadFromRoot', (event, data) => {
         config.processing.gradThLow = parseFloat(data.value);
         imgseq.setParameters(config.processing);
         break;
+      case "newCurvBd":
+        config.processing.curvBd = parseFloat(data.value);
+        imgseq.setParameters(config.processing);
+        break;
+      case "newCurvTh":
+        config.processing.curvTh = parseFloat(data.value);
+        imgseq.setParameters(config.processing);
+        break;
+      case "newLineTh":
+        config.processing.lineTh = parseFloat(data.value);
+        imgseq.setParameters(config.processing);
+        break;
       default:
-          break;
-    } 
+        break;
+    }
   }
 });
 
@@ -204,29 +223,30 @@ imgseq.on("imgseqInfo", function (msg) {
   if (msg.hasOwnProperty("processTime")) {
     sendInfoToMainGUI(msg);
     imgseq.showImg(4);
-    if(config.processing.imagePyramids>1) imgseq.showImg(12);
-    if(runMode !== 2){
+    if (config.processing.imagePyramids > 1) imgseq.showImg(14);
+    if (runMode !== 2) {
       imgseq.getEdgeData();
       imgseq.getTimerValues();
     }
   }
   if (msg.hasOwnProperty("disp")) {
-    if(msg.disp === "main") sendInfoToMainGUI(msg);
-    if(msg.disp === "pyramid") sendInfoToPyramidImg(msg);
+    console.log("imgseqInfo", msg);
+    if (msg.disp === "main") sendInfoToMainGUI(msg);
+    if (msg.disp === "pyramid") sendInfoToPyramidImg(msg);
   }
   if (msg.hasOwnProperty("seqname")) {
     sendInfoToMainGUI(msg);
     sendInfoToPyramidImg(msg);
-    if(msg.hasOwnProperty("seqinfo")){
+    if (msg.hasOwnProperty("seqinfo")) {
       //@@@console.log("imgseq.on()>", msg)
-      mainWin.setSize(msg.seqinfo.cols, Math.round(msg.seqinfo.rows*1.1), true);
-      if( imgPyramidWin != undefined) imgPyramidWin.setSize(msg.seqinfo.cols, Math.round(msg.seqinfo.rows*1.1), true);
+      mainWin.setSize(msg.seqinfo.cols, Math.round(msg.seqinfo.rows * 1.1), true);
+      if (imgPyramidWin != undefined) imgPyramidWin.setSize(msg.seqinfo.cols, Math.round(msg.seqinfo.rows * 1.1), true);
     }
   }
   if (msg.hasOwnProperty("edgeData")) {
-    sendInfoToMainGUI({edgeData: msg.edgeData[0]});
-    if(msg.edgeData.length>1){
-      sendInfoToPyramidImg({edgeData: msg.edgeData.slice(1)});
+    sendInfoToMainGUI({ edgeData: msg.edgeData[0] });
+    if (msg.edgeData.length > 1) {
+      sendInfoToPyramidImg({ edgeData: msg.edgeData.slice(1) });
     }
   }
   if (msg.hasOwnProperty("histEdges")) {
@@ -235,7 +255,7 @@ imgseq.on("imgseqInfo", function (msg) {
   if (msg.hasOwnProperty("gradientInfo")) {
     sendInfoToMainGUI(msg);
   }
-  
+
 });
 
 imgseq.on("imgseqError", function (msg) {

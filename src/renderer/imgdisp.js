@@ -274,6 +274,37 @@ class imgdisp {
         this.#dispProcessTime();
     }
 
+    circles() {
+        const ctx = this.cv.getContext('2d');
+        const imgdata = this.imgD.data.slice();
+        let rows = this.rows;
+        let cols = this.cols;
+        let id;
+
+        // 
+        let fillStyle = ctx.fillStyle;
+        let strokeStyle = ctx.strokeStyle;
+
+        // 
+        //
+        let circles = this.edgeData.circles;
+        
+        ctx.strokeStyle = "#FF0000";
+        ctx.beginPath();
+        for(let  i=0; i<circles.length; i++){
+            ctx.moveTo( circles[i].xc, circles[i].yc );
+            ctx.arc( circles[i].xc, circles[i].yc, circles[i].radius, 0, Math.PI * 2);
+        }
+        ctx.stroke();
+
+        //
+        ctx.fillStyle = fillStyle;
+        ctx.strokeStyle = strokeStyle;
+        //
+        this.#dispProcessTime();
+
+    }
+
     curvature() {
         const ctx = this.cv.getContext('2d');
 

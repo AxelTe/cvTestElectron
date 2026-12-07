@@ -85,7 +85,7 @@ class imgseq extends EventEmitter {
             this.emit("imgseqError", "no correct sequence definition in imgseq data");
             return;
         }
-        if( processing.hasOwnProperty("nofLevels")) this.nofLevels = processing.nofLevels;
+        if( processing.hasOwnProperty("imagePyramids")) this.nofLevels = processing.imagePyramids;
         if( processing.hasOwnProperty("gradThHigh")) this.gradThHigh = processing.gradThHigh;
         if( processing.hasOwnProperty("gradThLow")) this.gradThLow = processing.gradThLow;
         if( processing.hasOwnProperty("curvBd")) this.curvBd = processing.curvBd;
