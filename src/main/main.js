@@ -230,7 +230,7 @@ imgseq.on("imgseqInfo", function (msg) {
     }
   }
   if (msg.hasOwnProperty("disp")) {
-    console.log("imgseqInfo", msg);
+    //@@@console.log("imgseqInfo", msg);
     if (msg.disp === "main") sendInfoToMainGUI(msg);
     if (msg.disp === "pyramid") sendInfoToPyramidImg(msg);
   }

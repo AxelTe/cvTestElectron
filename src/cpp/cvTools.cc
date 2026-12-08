@@ -77,9 +77,9 @@ std::chrono::time_point<std::chrono::system_clock> _start;
  *
  */
 void cvtCircleDetection(
-    std::vector<edge> &edges,
-    std::vector<contour> &contours,
-    std::vector<circle> &circles)
+    std::vector<cvtEdge> &edges,
+    std::vector<cvtContour> &contours,
+    std::vector<cvtCircle> &circles)
 {
 
     cvtTimerStart();
@@ -93,7 +93,7 @@ void cvtCircleDetection(
 
     for (auto i = 0; i < nofConts; ++i)
     {
-        const contour *cont = &contours[i];
+        const cvtContour *cont = &contours[i];
 
         if (cont->nofEdges < 10)
             continue;
@@ -102,12 +102,12 @@ void cvtCircleDetection(
         if (cont->height < roff || cont->height >= (roff + rlen))
             continue;
 
-        edge *edgC = &edges[cont->start - 1];
-        edge *edgP, *edgS;
+        cvtEdge *edgC = &edges[cont->start - 1];
+        cvtEdge *edgP, *edgS;
 
         for (int j = 0; j < rlen; ++j)
             rVec[j] = 0;
-        std::vector<int> tEdgesRadius(cont->nofEdges, 0);
+        std::vector<int> tEdgesRadius(cont->nofEdges, -100);
         std::vector<float> tEdgesXs(cont->nofEdges, 0);
         std::vector<float> tEdgesYs(cont->nofEdges, 0);
 
@@ -165,7 +165,7 @@ void cvtCircleDetection(
                 }
             }
             //
-            // next contour point
+            // next cvtContour point
             if (edgC->s > 0)
                 edgC = &edges[edgC->s - 1];
         }
@@ -198,7 +198,7 @@ void cvtCircleDetection(
             {
                 xf /= (float)cnt;
                 yf /= (float)cnt;
-                circles.emplace_back(circle{xf, yf, ((float)radiusMaxId + roff), cnt});
+                circles.emplace_back(cvtCircle{xf, yf, ((float)radiusMaxId + roff), cnt});
             }
         }
     }
@@ -210,8 +210,9 @@ void cvtCircleDetection(
  *
  */
 void cvtConts2RGBA(
-    std::vector<contour> &conts,
-    std::vector<edge> &edges,
+    std::vector<cvtContour> &conts,
+    std::vector<cvtEdge>
+ &edges,
     uint8_t *outRGBA,
     float curvTh,
     uint32_t rows,
@@ -223,8 +224,8 @@ void cvtConts2RGBA(
     uint32_t nofConts = conts.size();
     uint32_t xi, yi, p;
     uint16_t val;
-    contour cont;
-    edge edg;
+    cvtContour cont;
+    cvtEdge edg;
 
     for (uint32_t i = 0; i < nofConts; ++i)
     {
@@ -293,12 +294,12 @@ void cvtConts2RGBA(
 }
 
 void cvtCurvatureContours(
-    std::vector<edge> &edges,
-    std::vector<contour> &conts,
+    std::vector<cvtEdge> &edges,
+    std::vector<cvtContour> &conts,
     uint32_t curvBd)
 {
     int numConts = conts.size();
-    contour cont;
+    cvtContour cont;
 
     cvtTimerStart();
 
@@ -306,7 +307,7 @@ void cvtCurvatureContours(
     {
         cont = conts[cIdx];
         int nofEdges = cont.nofEdges;
-        edge *edgS, *edgP, *edg = &edges[cont.start - 1];
+        cvtEdge *edgS, *edgP, *edg = &edges[cont.start - 1];
         for (auto i = 0; i < nofEdges; ++i)
         {
             // forward
@@ -397,8 +398,8 @@ void cvtDrawCircleOnRGBA(
  *
  */
 void cvtDrawCircles2RGBA(
-    std::vector<circle> &circles,
-    std::vector<edge> &edges,
+    std::vector<cvtCircle> &circles,
+    std::vector<cvtEdge> &edges,
     uint8_t *outRGBA,
     uint32_t rows,
     uint32_t cols,
@@ -410,11 +411,11 @@ void cvtDrawCircles2RGBA(
     
     for (auto i = 0; i < len; i++)
     {
-        circle* circ = &circles[i];
+        cvtCircle* circ = &circles[i];
         int nofPnts = circ->nofPnts;
         nofPnts= nofPnts > 51 ? 51 : nofPnts;
         uint8_t col = (uint8_t) (5 * nofPnts);
-        cvtDrawCircleOnRGBA( outRGBA, rows, cols, circ->xc, circ->yc, circ->radius, {col, col, col}); //color);
+        cvtDrawCircleOnRGBA( outRGBA, rows, cols, (circ->xc+xoff), (circ->yc+yoff), circ->radius, {col, col, col}); //color);
     }
 }
 
@@ -458,8 +459,9 @@ void cvtDrawLineOnRGBA(
  *
  */
 void cvtDrawLines2RGBA(
-    std::vector<line> &lines,
-    std::vector<edge> &edges,
+    std::vector<cvtLine> &lines,
+    std::vector<cvtEdge>
+ &edges,
     uint8_t *outRGBA,
     uint32_t rows,
     uint32_t cols,
@@ -471,9 +473,9 @@ void cvtDrawLines2RGBA(
     
     for (auto i = 0; i < nofLines; i++)
     {
-        edge* edgS = &edges[lines[i].start - 1];
-        edge* edgE = &edges[lines[i].end - 1];
-        cvtDrawLineOnRGBA( outRGBA, rows, cols, edgS->xi, edgS->yi, edgE->xi, edgE->yi, color);
+        cvtEdge* edgS = &edges[lines[i].start - 1];
+        cvtEdge* edgE = &edges[lines[i].end - 1];
+        cvtDrawLineOnRGBA( outRGBA, rows, cols, (edgS->xi + xoff), (edgS->yi + yoff), (edgE->xi + xoff), (edgE->yi + yoff), color);
     }
 }
 
@@ -504,7 +506,8 @@ void cvtDrawPixelOnRGBA(uint8_t *outRGBA, int rows, int cols, int x, int y, cvtc
  */
 void cvtEdgDetection(
     std::vector<grad_float> &gradI,
-    std::vector<edge> &edges,
+    std::vector<cvtEdge>
+ &edges,
     float thLow,
     uint32_t rows,
     uint32_t cols)
@@ -564,7 +567,7 @@ void cvtEdgDetection(
 
                 // Construct edge directly in-place (eliminates 2nd pass + std::fill)
                 // xi, yi, xf, yf, mag, dir, curv, p, s, c, l, cir, n3x3
-                edges.emplace_back(edge{x, y, 0.0f, 0.0f, mF, dF, -1.0f, 0, 0, 0, 0, 0, 0});
+                edges.emplace_back(cvtEdge{x, y, 0.0f, 0.0f, mF, dF, -1.0f, 0, 0, 0, 0});
             }
         }
     }
@@ -577,13 +580,14 @@ void cvtEdgDetection(
  */
 void cvtEdgFilter3x3(
     std::vector<grad_float> &gradI,
-    std::vector<edge> &edges,
+    std::vector<cvtEdge> &edges,
     uint32_t rows,
     uint32_t cols)
 
 {
     uint32_t j, pc, c, cnt, val;
-    std::vector<edge> tedges;
+    std::vector<cvtEdge>
+ tedges;
     uint32_t __ly[8];
 
     cvtTimerStart();
@@ -628,7 +632,8 @@ void cvtEdgFilter3x3(
  */
 void cvtEdgSubPixel(
     std::vector<grad_float> &gradI,
-    std::vector<edge> &edges,
+    std::vector<cvtEdge>
+ &edges,
     uint32_t rows,
     uint32_t cols)
 
@@ -665,9 +670,10 @@ void cvtEdgSubPixel(
  *
  */
 void cvtLineDetection(
-    std::vector<edge> &edges,
-    std::vector<contour> &contours,
-    std::vector<line> &lines,
+    std::vector<cvtEdge>
+ &edges,
+    std::vector<cvtContour> &contours,
+    std::vector<cvtLine> &lines,
     uint32_t curvBd,
     float curvTh,
     float lineTh)
@@ -683,7 +689,7 @@ void cvtLineDetection(
     lines.reserve(nofEdges);
     for (auto i = 0; i < (nofConts); i++)
     {
-        contour *cont = &contours[i];
+        cvtContour *cont = &contours[i];
         if (cont->nofEdges > 2)
         {
             uint32_t edgCnt = 0;
@@ -692,7 +698,7 @@ void cvtLineDetection(
 
             for (auto j = 0; j < cont->nofEdges; j++)
             {
-                edge edg = edges[edgId - 1];
+                cvtEdge edg = edges[edgId - 1];
                 if (edg.curv >= 0 && edg.curv < curvTh)
                 {
                     if (edgCnt == 0)
@@ -706,7 +712,7 @@ void cvtLineDetection(
                 {
                     if (edgCnt > curvBd)
                     {
-                        lines.emplace_back(line{tstart, tend, (uint32_t)(i + 1), edgCnt});
+                        lines.emplace_back(cvtLine{tstart, tend, (uint32_t)(i + 1), edgCnt});
                     }
                     edgCnt = 0;
                 }
@@ -717,7 +723,7 @@ void cvtLineDetection(
             }
             if (edgCnt > curvBd && tstart != tend)
             {
-                lines.emplace_back(line{tstart, tend, (uint32_t)(i + 1), edgCnt});
+                lines.emplace_back(cvtLine{tstart, tend, (uint32_t)(i + 1), edgCnt});
             }
         }
     }
@@ -725,16 +731,16 @@ void cvtLineDetection(
     // prove straight lines
     // Precompute squared threshold to avoid sqrt() inside the loop
     int nofLines = lines.size();
-    std::vector<line> tlines;
+    std::vector<cvtLine> tlines;
     tlines.reserve(nofLines);
     int cnt = 0;
     float cross;
 
     for (auto l = 0; l < nofLines; ++l)
     {
-        line *lineP = &lines[l];
-        edge *edgS = &edges[lineP->start - 1];
-        edge *edgE = &edges[lineP->end - 1];
+        cvtLine *lineP = &lines[l];
+        cvtEdge *edgS = &edges[lineP->start - 1];
+        cvtEdge *edgE = &edges[lineP->end - 1];
 
         const float dx = edgE->xf - edgS->xf;
         const float dy = edgE->yf - edgS->yf;
@@ -748,7 +754,7 @@ void cvtLineDetection(
 
         const float threshold_sq = (lineTh * lineTh) * len_sq;
         const int nofEdges = lineP->nofEdges;
-        edge *edg = edgS;
+        cvtEdge *edg = edgS;
         bool valid = true;
         for (auto i = 1; i < nofEdges; ++i)
         {
@@ -780,12 +786,12 @@ void cvtLineDetection(
     // set line ID on edges
     for (auto l = 0; l < nofLines; ++l)
     {
-        line *lineP = &lines[l];
+        cvtLine *lineP = &lines[l];
         uint32_t lineId = l + 1;
-        edge *edg = &edges[lineP->start - 1];
+        cvtEdge *edg = &edges[lineP->start - 1];
         for (auto i = lineP->nofEdges; i > 0; --i)
         {
-            edg->line = lineId;
+            //edg->line = lineId;
             if (edg->s > 0)
                 edg = &edges[edg->s - 1];
         }
@@ -799,7 +805,8 @@ void cvtLineDetection(
  *
  */
 void cvtLinkEdges(
-    std::vector<edge> &edges,
+    std::vector<cvtEdge>
+ &edges,
     std::vector<grad_float> &gradI,
     float th,
     uint32_t rows,
@@ -854,8 +861,9 @@ void cvtLinkEdges(
  *
  */
 void cvtLinkContours(
-    std::vector<edge> &edges,
-    std::vector<contour> &conts,
+    std::vector<cvtEdge>
+ &edges,
+    std::vector<cvtContour> &conts,
     float th)
 {
 
@@ -929,7 +937,8 @@ void cvtLinkContours(
 }
 
 void cvtEdgHistogram(
-    std::vector<edge> &edges,
+    std::vector<cvtEdge>
+ &edges,
     std::vector<uint32_t> &hist)
 {
     uint32_t nofEdges = edges.size();
@@ -951,7 +960,8 @@ void cvtEdgHistogram(
  */
 void cvtEdgLinkHistogram(
     std::vector<grad_float> &gradI,
-    std::vector<edge> &edges,
+    std::vector<cvtEdge>
+ &edges,
     std::vector<uint32_t> &hist,
     uint32_t rows,
     uint32_t cols)
@@ -986,7 +996,8 @@ void cvtEdgLinkHistogram(
  *
  */
 void cvtEdgCurv2RGBA(
-    std::vector<edge> &edges,
+    std::vector<cvtEdge>
+ &edges,
     uint8_t *outRGBA,
     uint32_t rows,
     uint32_t cols,
@@ -1043,7 +1054,7 @@ void cvtEdgCurv2RGBA(
  *
  */
 void cvtEdgPts2RGBA(
-    std::vector<edge> &edges,
+    std::vector<cvtEdge> &edges,
     uint8_t *outRGBA,
     uint8_t mode,
     uint32_t rows,

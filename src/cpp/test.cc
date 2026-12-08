@@ -179,7 +179,7 @@ Napi::Value getEdgeData(const Napi::CallbackInfo &info)
         Napi::Array circles = Napi::Array::New(env, nofCircles);
         Napi::Array edgHist = Napi::Array::New(env, imgLevels[l].histEdges.size());
 
-        std::vector<edge>::iterator edgPt = imgLevels[l].edgesL.begin();
+        std::vector<cvtEdge>::iterator edgPt = imgLevels[l].edgesL.begin();
         for (size_t i = 0; i < nofEdges; ++i, ++edgPt)
         {
             Napi::Object obj = Napi::Object::New(env);
@@ -198,7 +198,7 @@ Napi::Value getEdgeData(const Napi::CallbackInfo &info)
             edges[i] = obj;
         }
 
-        std::vector<contour>::iterator cont = imgLevels[l].contoursL.begin();
+        std::vector<cvtContour>::iterator cont = imgLevels[l].contoursL.begin();
         for (size_t i = 0; i < nofConts; ++i, ++cont)
         {
             Napi::Object obj = Napi::Object::New(env);
@@ -209,7 +209,7 @@ Napi::Value getEdgeData(const Napi::CallbackInfo &info)
             conts[i] = obj;
         }
 
-        std::vector<line>::iterator linePtr = imgLevels[l].linesL.begin();
+        std::vector<cvtLine>::iterator linePtr = imgLevels[l].linesL.begin();
         for (size_t i = 0; i < nofLines; ++i, ++linePtr)
         {
             Napi::Object obj = Napi::Object::New(env);
@@ -221,7 +221,7 @@ Napi::Value getEdgeData(const Napi::CallbackInfo &info)
             lines[i] = obj;
         }
 
-        std::vector<circle>::iterator circlePtr = imgLevels[l].circlesL.begin();
+        std::vector<cvtCircle>::iterator circlePtr = imgLevels[l].circlesL.begin();
         for (size_t i = 0; i < nofCircles; ++i, ++circlePtr)
         {
             Napi::Object obj = Napi::Object::New(env);
@@ -394,9 +394,9 @@ Napi::Value show(const Napi::CallbackInfo &info)
         {
             icols >>= 1;
             irows >>= 1;
-            //cvtConts2RGBA(imgLevels[i].contoursL, imgLevels[i].edgesL, pixels, curvTh, irows, icols, 0, 0);
-            cvtDrawLines2RGBA(imgLevels[i].linesL, imgLevels[i].edgesL, pixels, rows, cols, 0, ix0, {255, 255, 0});
-            cvtDrawCircles2RGBA(imgLevels[i].circlesL, imgLevels[i].edgesL, pixels, rows, cols, 0, ix0, {0, 255, 255});
+            cvtConts2RGBA(imgLevels[i].contoursL, imgLevels[i].edgesL, pixels, curvTh, rows, cols, ix0, 0);
+            cvtDrawLines2RGBA(imgLevels[i].linesL, imgLevels[i].edgesL, pixels, rows, cols, ix0, 0, {255, 255, 0});
+            cvtDrawCircles2RGBA(imgLevels[i].circlesL, imgLevels[i].edgesL, pixels, rows, cols, ix0, 0, {0, 255, 255});
             ix0 += icols;
         }
         break;
