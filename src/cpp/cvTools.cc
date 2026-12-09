@@ -420,6 +420,24 @@ void cvtDrawCircles2RGBA(
 }
 
 
+void cvtDrawEdges2RGBA(
+    std::vector<cvtEdge> &edges, 
+    uint8_t *outRGBA, 
+    int rows, int cols,
+    float sc, 
+    cvtcolor color)
+{
+    int nofEdges = (int) edges.size();
+
+    cvtEdge *edgPtr = &edges[0];
+    for(int i=nofEdges-1; i>=0; --i, ++edgPtr){
+        int xi  = (int) (sc*edgPtr->xf);
+        int yi  = (int) (sc*edgPtr->yf);
+        cvtDrawPixelOnRGBA(outRGBA, rows, cols, xi, yi, color);
+    }
+}
+
+
 // Bresenham's Line Algorithm
 void cvtDrawLineOnRGBA(
     uint8_t *outRGBA,
@@ -1368,12 +1386,12 @@ void cvtVal2RGBA(uint8_t val, uint8_t *outRGBA, uint32_t size)
  */
 void cvtInitImgLevels(std::vector<imgLevel> &iLevelL, uint32_t rows, uint32_t cols, uint32_t nofLevels)
 {
-    uint32_t i, size = rows * cols * 2;
-
     //
-    for (i = 0; i < nofLevels; i++)
+    for (int i = 0; i < nofLevels; i++)
     {
-        size = rows * (cols >> i);
+        iLevelL[i].rows = (int) (rows>>i);
+        iLevelL[i].cols = (int) (cols>>i);
+        int size = iLevelL[i].rows * iLevelL[i].cols;
         iLevelL[i].tmpI_float.resize(size, 0);
         iLevelL[i].greyI_float.resize(size, 0);
         iLevelL[i].gaussI_float.resize(size, 0);

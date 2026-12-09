@@ -85,6 +85,8 @@ struct imgLevel
     std::vector<cvtCircle> circlesL;
     std::vector<uint32_t> histEdges;
     processTime procTime;
+    int rows;
+    int cols;
 };
 
 
@@ -93,6 +95,7 @@ void cvtConts2RGBA(std::vector<cvtContour> &conts, std::vector<cvtEdge> &edges, 
 void cvtCurvatureContours(std::vector<cvtEdge> &edges, std::vector<cvtContour> &conts, uint32_t curvBd);
 void cvtDrawCircleOnRGBA(uint8_t *outRGBA, int rows, int cols,  int cx, int cy, int radius, cvtcolor color);
 void cvtDrawCircles2RGBA(std::vector<cvtCircle> &circles, std::vector<cvtEdge> &edges, uint8_t *outRGBA, uint32_t rows, uint32_t cols, uint32_t xoff, uint32_t yoff, cvtcolor color);
+void cvtDrawEdges2RGBA(std::vector<cvtEdge> &edges, uint8_t *outRGBA, int rows, int cols,float sc, cvtcolor color);
 void cvtDrawLineOnRGBA( uint8_t *outRGBA, int rows, int cols, int x0, int y0, int x1, int y1, cvtcolor color);
 void cvtDrawLines2RGBA(std::vector<cvtLine> &lines, std::vector<cvtEdge> &edges, uint8_t *outRGBA, uint32_t rows, uint32_t cols, uint32_t xoff, uint32_t yoff, cvtcolor color);
 void cvtDrawPixelOnRGBA(uint8_t *outRGBA, int rows, int cols, int x, int y, cvtcolor color);

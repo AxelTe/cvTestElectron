@@ -62,7 +62,6 @@ Napi::Value initialize(const Napi::CallbackInfo &info)
 Napi::Value process(const Napi::CallbackInfo &info)
 {
     Napi::Env env = info.Env();
-    uint32_t i, icols, irows;
     std::string returnStr;
 
     // check input 'info' structure
@@ -97,33 +96,25 @@ Napi::Value process(const Napi::CallbackInfo &info)
 
     //
     // start processing ...
-    // start timer
+    // RGB2Grey
     cvtRGBA2Grey(pixels, imgLevels[0].greyI_float, size);
+    // gauss filter
     cvtGauss5x5(imgLevels[0].greyI_float, imgLevels[0].tmpI_float, imgLevels[0].gaussI_float, gmask32F, rows, cols);
-    cvtGrad(imgLevels[0].gaussI_float, imgLevels[0].gradI_float, rows, cols);
-    cvtEdgDetection(imgLevels[0].gradI_float, imgLevels[0].edgesL, gradThLow, rows, cols);
-    returnStr += "nofedges: " + std::to_string(imgLevels[0].edgesL.size());
-    cvtEdgFilter3x3(imgLevels[0].gradI_float, imgLevels[0].edgesL, rows, cols);
-    returnStr += ", " + std::to_string(imgLevels[0].edgesL.size());
-    cvtEdgSubPixel(imgLevels[0].gradI_float, imgLevels[0].edgesL, rows, cols);
-    cvtLinkEdges(imgLevels[0].edgesL, imgLevels[0].gradI_float, gradThLow, rows, cols);
-    cvtLinkContours(imgLevels[0].edgesL, imgLevels[0].contoursL, gradThLow+2);
-    returnStr += ", nofconts: " + std::to_string(imgLevels[0].contoursL.size());
-    cvtCurvatureContours(imgLevels[0].edgesL, imgLevels[0].contoursL, 5);
-    cvtLineDetection(imgLevels[0].edgesL, imgLevels[0].contoursL, imgLevels[0].linesL, curvBd/2, curvTh, lineTh);
-    cvtCircleDetection(imgLevels[0].edgesL, imgLevels[0].contoursL, imgLevels[0].circlesL);
-    cvtTimerValues(&imgLevels[0].procTime);
-    // cvtEdges2Contours(imgLevels[0].edgesL);
-    // cvtEdgHistogram(imgLevels[0].edgesL, imgLevels[0].histEdges);
-    //
-    icols = cols;
-    irows = rows;
-    for (i = 1; i < nofLevels; i++)
+    // fill image pyramid from high to low resolution
+    for (int i = 1; i < nofLevels; i++)
     {
-        icols >>= 1;
-        irows >>= 1;
+        uint32_t icols = (uint32_t) imgLevels[i].cols;
+        uint32_t irows = (uint32_t) imgLevels[i].rows;
+        // subsampling
         cvtSubSample(imgLevels[i - 1].gaussI_float, imgLevels[i].greyI_float, irows, icols);
+        // gauss filter
         cvtGauss5x5(imgLevels[i].greyI_float, imgLevels[i].tmpI_float, imgLevels[i].gaussI_float, gmask32F, irows, icols);
+    }
+
+    // work on image pyramid from low to high   
+    for(int i=nofLevels-1; i>=0; --i){
+        uint32_t icols = (uint32_t) imgLevels[i].cols;
+        uint32_t irows = (uint32_t) imgLevels[i].rows;
         cvtGrad(imgLevels[i].gaussI_float, imgLevels[i].gradI_float, irows, icols);
         cvtEdgDetection(imgLevels[i].gradI_float, imgLevels[i].edgesL, gradThLow, irows, icols);
         cvtEdgFilter3x3(imgLevels[i].gradI_float, imgLevels[i].edgesL, irows, icols);
@@ -458,7 +449,10 @@ Napi::Value show(const Napi::CallbackInfo &info)
 
     // original level
     case 5:
-        cvtEdgCurv2RGBA( imgLevels[0].edgesL, pixels, rows, cols, 0, 0);
+        cvtVal2RGBA(128, pixels, size);
+        cvtDrawEdges2RGBA(imgLevels[0].edgesL, pixels, rows, cols, 1.0f, {255, 255, 0});
+        cvtDrawEdges2RGBA(imgLevels[1].edgesL, pixels, rows, cols, 2.0f, {0, 255, 255});
+        cvtDrawEdges2RGBA(imgLevels[2].edgesL, pixels, rows, cols, 4.0f, {255, 0, 255});
         break;
     case 4:
         // edges on mag level
