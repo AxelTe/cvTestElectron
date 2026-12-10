@@ -99,7 +99,7 @@ void cvtDrawEdges2RGBA(std::vector<cvtEdge> &edges, uint8_t *outRGBA, int rows, 
 void cvtDrawLineOnRGBA( uint8_t *outRGBA, int rows, int cols, int x0, int y0, int x1, int y1, cvtcolor color);
 void cvtDrawLines2RGBA(std::vector<cvtLine> &lines, std::vector<cvtEdge> &edges, uint8_t *outRGBA, uint32_t rows, uint32_t cols, uint32_t xoff, uint32_t yoff, cvtcolor color);
 void cvtDrawPixelOnRGBA(uint8_t *outRGBA, int rows, int cols, int x, int y, cvtcolor color);
-void cvtEdgDetection(std::vector<grad_float> &gradI, std::vector<cvtEdge> &edges, float thLow, uint32_t rows, uint32_t cols);
+void cvtEdgDetection(std::vector<grad_float> &gradI, std::vector<cvtEdge> &edges, float thLow, uint32_t rows, uint32_t cols, uint32_t xbd, uint32_t ybd);
 void cvtEdgFilter3x3(std::vector<grad_float> &gradI, std::vector<cvtEdge> &edges, uint32_t rows, uint32_t cols);
 void cvtEdgSubPixel(std::vector<grad_float> &gradI, std::vector<cvtEdge> &edges, uint32_t rows, uint32_t cols);
 void cvtEdgHistogram(std::vector<cvtEdge> &edges, std::vector<uint32_t> &hist);

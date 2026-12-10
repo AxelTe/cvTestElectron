@@ -428,6 +428,7 @@ void cvtDrawEdges2RGBA(
     cvtcolor color)
 {
     int nofEdges = (int) edges.size();
+    if( nofEdges == 0) return;
 
     cvtEdge *edgPtr = &edges[0];
     for(int i=nofEdges-1; i>=0; --i, ++edgPtr){
@@ -524,11 +525,12 @@ void cvtDrawPixelOnRGBA(uint8_t *outRGBA, int rows, int cols, int x, int y, cvtc
  */
 void cvtEdgDetection(
     std::vector<grad_float> &gradI,
-    std::vector<cvtEdge>
- &edges,
+    std::vector<cvtEdge> &edges,
     float thLow,
     uint32_t rows,
-    uint32_t cols)
+    uint32_t cols,
+    uint32_t xbd,
+    uint32_t ybd)
 {
     cvtTimerStart();
 
@@ -550,10 +552,10 @@ void cvtEdgDetection(
     uint32_t cnt = 0;
 
     // Explicit (y, x) loops eliminate `c % cols` and `c / cols` divisions
-    for (uint32_t y = 2; y < rows - 2; ++y)
+    for (uint32_t y = ybd; y < rows - ybd; ++y)
     {
-        uint32_t c = y * cols + 2;
-        for (uint32_t x = 2; x < cols - 2; ++x, ++c)
+        uint32_t c = y * cols + xbd;
+        for (uint32_t x = xbd; x < cols - xbd; ++x, ++c)
         {
             const float mF = grad[c].mag;
             if (mF <= thLow)
@@ -1410,27 +1412,28 @@ void cvtSubSample(std::vector<float> &inI, std::vector<float> &outI, uint32_t ro
     uint32_t i2, rows2, cols2, size2;
     float tv;
 
-    if (size > outI.size())
-        return;
+    if (size > outI.size()) return;
     cols2 = cols * 2;
     rows2 = rows * 2;
     size2 = rows2 * cols2;
-    if (size2 > inI.size())
-        return;
+    if (size2 > inI.size()) return;
 
-    for (i = 0; i < size; i++)
-    {
-        if ((i % cols) == 0)
-        {
-            i2 = (i / cols) * 2 * cols2;
+    int irow = 0;
+    int orow = 0;
+    int ip=0, op=0;
+    for(int v=0; v<rows; ++v ){
+        ip = irow;
+        op = orow;
+        for(int u=0; u<cols; ++u ){
+            tv = inI[ip] + inI[ip+1] + inI[ip+cols2] + inI[ip+cols2+1];
+            tv *= 0.25;
+            outI[op] = tv;
+            op += 1;
+            ip += 2;
         }
-        tv = inI[i2] + inI[i2 + 1];
-        tv = tv + inI[i2 + cols2] + inI[i2 + cols2 + 1];
-        tv = tv / 4;
-
-        outI[i] = tv;
-
-        i2 += 2;
+        orow += cols;
+        irow += cols2;
+        irow += cols2;
     }
 }
 

@@ -116,7 +116,7 @@ Napi::Value process(const Napi::CallbackInfo &info)
         uint32_t icols = (uint32_t) imgLevels[i].cols;
         uint32_t irows = (uint32_t) imgLevels[i].rows;
         cvtGrad(imgLevels[i].gaussI_float, imgLevels[i].gradI_float, irows, icols);
-        cvtEdgDetection(imgLevels[i].gradI_float, imgLevels[i].edgesL, gradThLow, irows, icols);
+        cvtEdgDetection(imgLevels[i].gradI_float, imgLevels[i].edgesL, gradThLow, irows, icols, 2+(2*i), 2+(2*i) );
         cvtEdgFilter3x3(imgLevels[i].gradI_float, imgLevels[i].edgesL, irows, icols);
         cvtEdgSubPixel(imgLevels[i].gradI_float, imgLevels[i].edgesL, irows, icols);
         cvtLinkEdges(imgLevels[i].edgesL, imgLevels[i].gradI_float, gradThLow, irows, icols);

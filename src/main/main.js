@@ -223,7 +223,7 @@ imgseq.on("imgseqInfo", function (msg) {
   if (msg.hasOwnProperty("processTime")) {
     sendInfoToMainGUI(msg);
     imgseq.showImg(5);
-    if (config.processing.imagePyramids > 1) imgseq.showImg(14);
+    if (config.processing.imagePyramids > 1) imgseq.showImg(12);
     if (runMode !== 2) {
       imgseq.getEdgeData();
       imgseq.getTimerValues();
