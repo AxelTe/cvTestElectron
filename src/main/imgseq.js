@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const { Jimp } = require('jimp');
 const bmp = require('@vingle/bmp-js');
 const sharp = require('sharp');
 const process = require('node:process');
@@ -29,6 +30,7 @@ class imgseq extends EventEmitter {
         this.rows = 0;
         this.cols = 0;
         this.nofLevels = 1;
+        this.gaussSigma = 1.5;
         this.gradThLow = 10.0;
         this.gradThHigh = 20.0;
         this.curvBd = 10;
@@ -37,7 +39,7 @@ class imgseq extends EventEmitter {
         this.id = -1;
     }
 
-    getEdgeData(){
+    getEdgeData() {
         console.log("imgseq.getEdgeData>");
         try {
             const result = myAddon.getEdgeData();
@@ -50,7 +52,7 @@ class imgseq extends EventEmitter {
         }
     }
 
-    getTimerValues(){
+    getTimerValues() {
         console.log("imgseq.getTimerValues>");
         try {
             const result = myAddon.getTimerValues();
@@ -85,12 +87,13 @@ class imgseq extends EventEmitter {
             this.emit("imgseqError", "no correct sequence definition in imgseq data");
             return;
         }
-        if( processing.hasOwnProperty("imagePyramids")) this.nofLevels = processing.imagePyramids;
-        if( processing.hasOwnProperty("gradThHigh")) this.gradThHigh = processing.gradThHigh;
-        if( processing.hasOwnProperty("gradThLow")) this.gradThLow = processing.gradThLow;
-        if( processing.hasOwnProperty("curvBd")) this.curvBd = processing.curvBd;
-        if( processing.hasOwnProperty("curvTh")) this.curvTh = processing.curvTh;
-        if( processing.hasOwnProperty("lineTh")) this.lineTh = processing.lineTh;
+        if (processing.hasOwnProperty("imagePyramids")) this.nofLevels = processing.imagePyramids;
+        if (processing.hasOwnProperty("gaussSigma")) this.gaussSigma = processing.gaussSigma;
+        if (processing.hasOwnProperty("gradThHigh")) this.gradThHigh = processing.gradThHigh;
+        if (processing.hasOwnProperty("gradThLow")) this.gradThLow = processing.gradThLow;
+        if (processing.hasOwnProperty("curvBd")) this.curvBd = processing.curvBd;
+        if (processing.hasOwnProperty("curvTh")) this.curvTh = processing.curvTh;
+        if (processing.hasOwnProperty("lineTh")) this.lineTh = processing.lineTh;
 
         let fname = this.path + "\\" + this.seqname;
         console.log("imgseq.start:", fname);
@@ -112,8 +115,8 @@ class imgseq extends EventEmitter {
             //@@@ console.log("imgseq.start: ", this.seqinfo);
 
             try {
-                console.log("myAddon.initialize", this.seqinfo.rows, this.seqinfo.cols, this.nofLevels, this.gradThLow, this.gradThHigh, this.curvBd, this.curvTh, this.lineTh)
-                const result = myAddon.initialize(this.seqinfo.rows, this.seqinfo.cols, this.nofLevels, this.gradThLow, this.gradThHigh, this.curvBd, this.curvTh, this.lineTh);
+                console.log("myAddon.initialize", this.seqinfo.rows, this.seqinfo.cols, this.nofLevels, this.gaussSigma, this.gradThLow, this.gradThHigh, this.curvBd, this.curvTh, this.lineTh)
+                const result = myAddon.initialize(this.seqinfo.rows, this.seqinfo.cols, this.nofLevels, this.gaussSigma, this.gradThLow, this.gradThHigh, this.curvBd, this.curvTh, this.lineTh);
                 console.log("imgseq.loadImg()> myAddon.initialize() returned: ", result);
 
             } catch (error) {
@@ -128,19 +131,20 @@ class imgseq extends EventEmitter {
      * 
      */
     setParameters(processing) {
-        
+
         console.log("imgseq.setParameters");
-        
-        if( processing.hasOwnProperty("nofLevels")) this.nofLevels = processing.nofLevels;
-        if( processing.hasOwnProperty("gradThHigh")) this.gradThHigh = processing.gradThHigh;
-        if( processing.hasOwnProperty("gradThLow")) this.gradThLow = processing.gradThLow;
-        if( processing.hasOwnProperty("curvBd")) this.curvBd = processing.curvBd;
-        if( processing.hasOwnProperty("curvTh")) this.curvTh = processing.curvTh;
-        if( processing.hasOwnProperty("lineTh")) this.lineTh = processing.lineTh;
+
+        if (processing.hasOwnProperty("nofLevels")) this.nofLevels = processing.nofLevels;
+        if (processing.hasOwnProperty("gaussSigma")) this.gaussSigma = processing.gaussSigma;
+        if (processing.hasOwnProperty("gradThHigh")) this.gradThHigh = processing.gradThHigh;
+        if (processing.hasOwnProperty("gradThLow")) this.gradThLow = processing.gradThLow;
+        if (processing.hasOwnProperty("curvBd")) this.curvBd = processing.curvBd;
+        if (processing.hasOwnProperty("curvTh")) this.curvTh = processing.curvTh;
+        if (processing.hasOwnProperty("lineTh")) this.lineTh = processing.lineTh;
 
         try {
-            console.log("myAddon.setParameter", this.nofLevels, this.gradThLow, this.gradThHigh, this.curvBd, this.curvTh, this.lineTh)
-            const result = myAddon.setParameter(this.nofLevels, this.gradThLow, this.gradThHigh, this.curvBd, this.curvTh, this.lineTh);
+            console.log("myAddon.setParameter", this.nofLevels, this.gaussSigma, this.gradThLow, this.gradThHigh, this.curvBd, this.curvTh, this.lineTh)
+            const result = myAddon.setParameter(this.nofLevels, this.gaussSigma, this.gradThLow, this.gradThHigh, this.curvBd, this.curvTh, this.lineTh);
             console.log("imgseq.loadImg()> myAddon.setParameter() returned: ", result);
         } catch (error) {
             console.log("imgseq.setParameter()> Error: ", error);
@@ -232,15 +236,24 @@ class imgseq extends EventEmitter {
     /**
      * 
      */
-    saveImg() {
-        const bmpData = bmp.encode({
-            data: buffer,
-            width: width,
-            height: height
+    saveMainImg(fname) {
+        const image = Jimp.fromBitmap({
+            data: this.#imgD, 
+            width: this.#imgInfo.width,
+            height: this.#imgInfo.height
         });
 
-        // Write the binary data to a file
-        fs.writeFileSync('output.bmp', bmpData.data);
+        image.write(fname);
+        console.log('BMP image saved successfully!');
+    }
+    savePyramidImg(fname) {
+        const image = Jimp.fromBitmap({
+            data: this.#imgD2, 
+            width: this.#imgInfo.width,
+            height: this.#imgInfo.height
+        });
+
+        image.write(fname);
         console.log('BMP image saved successfully!');
     }
     /**

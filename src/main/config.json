@@ -3,12 +3,13 @@
     "edgeMode": 4
   },
   "imgseq": {
-    "path": "C:\\Users\\axelt.FUTURESHAPE\\Desktop\\projects\\sequences\\EckenMuster",
-    "seqname": "EckenMuster.json",
+    "path": "C:\\Users\\axelt\\Nextcloud\\sequences\\video_4",
+    "seqname": "video_4.json",
     "last": 1
   },
   "processing": {
     "imagePyramids": 3,
+    "gaussSigma": 1.5,
     "gradThLow": 8,
     "gradThHigh": 4,
     "curvBd": 20,

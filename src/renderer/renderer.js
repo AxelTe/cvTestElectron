@@ -136,10 +136,19 @@ resetBtn.addEventListener('click', async () => {
 // slider function
 //---------------------------------------------
 //
+let gaussSigmaSlider = document.getElementById('gaussSigmaSlider');
 let gradThSlider = document.getElementById('gradThSlider');
 let curvBdSlider = document.getElementById('curvBdSlider');
 let curvThSlider = document.getElementById('curvThSlider');
 let lineThSlider = document.getElementById('lineThSlider');
+
+gaussSigmaSlider.addEventListener('change', async (el) => {
+  console.log("gaussSigmaSlider value change", el.target.value);
+  let msg = {meaning: "newGaussSigma", value: el.target.value};
+  let elem = document.getElementById("gaussSigma");
+  elem.innerText = el.target.value;
+  window.electronAPI.loadFromRoot(msg);
+});
 
 gradThSlider.addEventListener('change', async (el) => {
   console.log("gradThSlider value change", el.target.value);

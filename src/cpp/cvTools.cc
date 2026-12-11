@@ -424,7 +424,8 @@ void cvtDrawEdges2RGBA(
     std::vector<cvtEdge> &edges, 
     uint8_t *outRGBA, 
     int rows, int cols,
-    float sc, 
+    float sc,
+    int x0, int y0, 
     cvtcolor color)
 {
     int nofEdges = (int) edges.size();
@@ -432,9 +433,9 @@ void cvtDrawEdges2RGBA(
 
     cvtEdge *edgPtr = &edges[0];
     for(int i=nofEdges-1; i>=0; --i, ++edgPtr){
-        int xi  = (int) (sc*edgPtr->xf);
-        int yi  = (int) (sc*edgPtr->yf);
-        cvtDrawPixelOnRGBA(outRGBA, rows, cols, xi, yi, color);
+        int xi  = (int) (sc*(((float) edgPtr->xi)+0.0f));
+        int yi  = (int) (sc*(((float) edgPtr->yi)+0.0f));
+        cvtDrawPixelOnRGBA(outRGBA, rows, cols, xi+x0, yi+y0, color);
     }
 }
 
@@ -1246,17 +1247,16 @@ void cvtGrad(
     uint32_t cols)
 {
     float RAD_TO_DEG = 57.295779513f; // 180. / ((float)(atan(1.0) * 4.));;
-    int x, y, yc;
-    int colsm3 = cols - 3;
-    int rowsm3 = rows - 3;
+    int x, y, yc, bd= 4;
+    int colsmbd = cols - bd;
+    int rowsmbd = rows - bd;
 
     cvtTimerStart();
 
     // work
-    yc = 2 * cols;
-    for (y = 3; y < rowsm3; ++y)
+    for (y = bd; y < rowsmbd; ++y)
     {
-        yc += cols;
+        yc = y*cols;
         const float *__restrict ind = inI32F.data() + yc - cols;
         const float *__restrict inl = inI32F.data() + yc - 1;
         const float *__restrict inr = inI32F.data() + yc + 1;
@@ -1264,7 +1264,7 @@ void cvtGrad(
         grad_float *__restrict out = gradI32F.data() + yc;
 
 #pragma omp simd
-        for (x = 3; x < colsm3; x++)
+        for (x = bd; x < colsmbd; ++x)
         {
             float dx = 0.5f * (inr[x] - inl[x]);
             float dy = 0.5f * (inu[x] - ind[x]);
@@ -1277,6 +1277,9 @@ void cvtGrad(
                 dv = (std::atan2(dy, dx) * RAD_TO_DEG) + 180.0f;
                 // grad dir values [0, 360]
             }
+            else{
+                mv = 0;
+            }
             out[x] = {mv, dv, 0};
         }
     }
@@ -1288,14 +1291,14 @@ void cvtGrad(
  */
 void cvtInitGMask32F(float sigma, std::vector<float> &gmask32F, uint32_t size)
 {
-    uint32_t i, radius = size / 2; // radius = 2 for size 5
+    int i, radius = size / 2; // radius = 2 for size 5
     float sum = 0.0;
     float x;
 
     // 1. Calculate unnormalized Gaussian values
     for (i = 0; i < size; i++)
     {
-        x = (float)(i - radius); // Maps indices {0, 1, 2, 3, 4} to x = {-2, -1, 0, 1, 2}
+        x = (float) (i - radius);  // Maps indices {0, 1, 2, 3, 4} to x = {-2, -1, 0, 1, 2}
         // 1D Gaussian formula: g(x) = exp(-x^2 / (2 * sigma^2))
         gmask32F[i] = expf(-(x * x) / (2.0 * sigma * sigma));
         sum += gmask32F[i];

@@ -185,6 +185,11 @@ ipcMain.on('loadFromRoot', (event, data) => {
       case "loadFromRoot":
         imgseq.loadImg(data.id, data.rows, data.cols);
         break;
+        
+      case "newGaussSigma":
+        config.processing.newGaussSigma = parseFloat(data.value);
+        imgseq.setParameters(config.processing);
+        break;
       case "newGradThLow":
         config.processing.gradThLow = parseFloat(data.value);
         imgseq.setParameters(config.processing);
@@ -223,7 +228,7 @@ imgseq.on("imgseqInfo", function (msg) {
   if (msg.hasOwnProperty("processTime")) {
     sendInfoToMainGUI(msg);
     imgseq.showImg(5);
-    if (config.processing.imagePyramids > 1) imgseq.showImg(12);
+    if (config.processing.imagePyramids > 1) imgseq.showImg(11);
     if (runMode !== 2) {
       imgseq.getEdgeData();
       imgseq.getTimerValues();
@@ -231,8 +236,16 @@ imgseq.on("imgseqInfo", function (msg) {
   }
   if (msg.hasOwnProperty("disp")) {
     //@@@console.log("imgseqInfo", msg);
-    if (msg.disp === "main") sendInfoToMainGUI(msg);
-    if (msg.disp === "pyramid") sendInfoToPyramidImg(msg);
+    if (msg.disp === "main"){
+      //@@@ let fname = "main"+imgseq.id+".bmp";
+      //@@@ imgseq.saveMainImg( fname );
+      sendInfoToMainGUI(msg);
+    }
+    if (msg.disp === "pyramid"){
+      //@@@ let fname = "pyramid"+imgseq.id+".bmp";
+      //@@@ imgseq.savePyramidImg( fname )
+      sendInfoToPyramidImg(msg);
+    } 
   }
   if (msg.hasOwnProperty("seqname")) {
     sendInfoToMainGUI(msg);

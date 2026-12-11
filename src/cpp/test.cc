@@ -13,6 +13,7 @@ static uint32_t rows;
 static uint32_t cols;
 static uint32_t size;
 static uint32_t nofLevels;
+static float gaussSigma;
 static float gradThLow;
 static float gradThHigh;
 static float curvTh;
@@ -29,25 +30,26 @@ Napi::Value initialize(const Napi::CallbackInfo &info)
     Napi::Env env = info.Env();
 
     // check input 'info' structure
-    if (info.Length() != 8)
+    if (info.Length() != 9)
     {
-        Napi::TypeError::New(env, "expected: (width, height, nofLevels, gradThLow, gradThHigh, curvBd, curvTh, lineTh)")
+        Napi::TypeError::New(env, "expected: (width, height, nofLevels, gaussSigma, gradThLow, gradThHigh, curvBd, curvTh, lineTh)")
             .ThrowAsJavaScriptException();
         return env.Null();
     }
     rows = info[0].As<Napi::Number>().Uint32Value();
     cols = info[1].As<Napi::Number>().Uint32Value();
     nofLevels = info[2].As<Napi::Number>().Uint32Value();
-    gradThLow = info[3].As<Napi::Number>().FloatValue();
-    gradThHigh = info[4].As<Napi::Number>().FloatValue();
-    curvBd = info[5].As<Napi::Number>().Uint32Value();
-    curvTh = info[6].As<Napi::Number>().FloatValue();
-    lineTh = info[7].As<Napi::Number>().FloatValue();
+    gaussSigma = info[3].As<Napi::Number>().FloatValue();
+    gradThLow = info[4].As<Napi::Number>().FloatValue();
+    gradThHigh = info[5].As<Napi::Number>().FloatValue();
+    curvBd = info[6].As<Napi::Number>().Uint32Value();
+    curvTh = info[7].As<Napi::Number>().FloatValue();
+    lineTh = info[8].As<Napi::Number>().FloatValue();
     size = rows * cols;
 
     // Allocate memory on the C++ heap
     gmask32F.resize(GMASKSIZE, 0);
-    cvtInitGMask32F(2.0, gmask32F, GMASKSIZE);
+    cvtInitGMask32F(gaussSigma, gmask32F, GMASKSIZE);
     // nofLevels = 3;
     imgLevels.clear();
     imgLevels.resize(nofLevels);
@@ -116,7 +118,7 @@ Napi::Value process(const Napi::CallbackInfo &info)
         uint32_t icols = (uint32_t) imgLevels[i].cols;
         uint32_t irows = (uint32_t) imgLevels[i].rows;
         cvtGrad(imgLevels[i].gaussI_float, imgLevels[i].gradI_float, irows, icols);
-        cvtEdgDetection(imgLevels[i].gradI_float, imgLevels[i].edgesL, gradThLow, irows, icols, 2+(2*i), 2+(2*i) );
+        cvtEdgDetection(imgLevels[i].gradI_float, imgLevels[i].edgesL, gradThLow, irows, icols, 2, 2); //2+(2*i), 2+(2*i) );
         cvtEdgFilter3x3(imgLevels[i].gradI_float, imgLevels[i].edgesL, irows, icols);
         cvtEdgSubPixel(imgLevels[i].gradI_float, imgLevels[i].edgesL, irows, icols);
         cvtLinkEdges(imgLevels[i].edgesL, imgLevels[i].gradI_float, gradThLow, irows, icols);
@@ -314,18 +316,19 @@ Napi::Value setParameter(const Napi::CallbackInfo &info)
     Napi::Env env = info.Env();
 
      // check input 'info' structure
-    if (info.Length() != 6)
+    if (info.Length() != 7)
     {
-        Napi::TypeError::New(env, "expected: (nofLevels, gradThLow, gradThHigh, curvBd, curvTh, lineTh)")
+        Napi::TypeError::New(env, "expected: (nofLevels, gaussSigma, gradThLow, gradThHigh, curvBd, curvTh, lineTh)")
             .ThrowAsJavaScriptException();
         return env.Null();
     }
     nofLevels = info[0].As<Napi::Number>().Uint32Value();
-    gradThLow = info[1].As<Napi::Number>().FloatValue();
-    gradThHigh = info[2].As<Napi::Number>().FloatValue();
-    curvBd = info[3].As<Napi::Number>().Uint32Value();
-    curvTh = info[4].As<Napi::Number>().FloatValue();
-    lineTh = info[5].As<Napi::Number>().FloatValue();
+    gaussSigma = info[1].As<Napi::Number>().FloatValue();
+    gradThLow = info[2].As<Napi::Number>().FloatValue();
+    gradThHigh = info[3].As<Napi::Number>().FloatValue();
+    curvBd = info[4].As<Napi::Number>().Uint32Value();
+    curvTh = info[5].As<Napi::Number>().FloatValue();
+    lineTh = info[6].As<Napi::Number>().FloatValue();
     
     return Napi::String::New(env, "setParameter done");
 }
@@ -406,31 +409,24 @@ Napi::Value show(const Napi::CallbackInfo &info)
         }
         break;
     case 12:
-        // edges
-        icols = cols;
-        irows = rows;
         ix0 = 0;
+        // edges
         for (i = 1; i < nofLevels; i++)
         {
-            icols >>= 1;
-            irows >>= 1;
-            cvtCopyI32F2RGBA(imgLevels[i].greyI_float, irows, icols, pixels, ix0, 0, rows, cols);
-            cvtEdgPts2RGBA(imgLevels[i].edgesL, pixels, 0, rows, cols, ix0, 0);
-            ix0 += icols;
+            cvtCopyI32F2RGBA(imgLevels[i].greyI_float, imgLevels[i].rows, imgLevels[i].cols, pixels, ix0, 0, rows, cols);
+            cvtDrawEdges2RGBA(imgLevels[i].edgesL, pixels, rows, cols, 1.0f, ix0, 0, {255, 255, 0});
+            ix0 += imgLevels[i].cols;
         }
         break;
     case 11:
         // gradient magnitude
-        icols = cols;
-        irows = rows;
         ix0 = 0;
         for (i = 1; i < nofLevels; i++)
         {
-            icols >>= 1;
-            irows >>= 1;
-            cvtMag2floatI(imgLevels[i].gradI_float, imgLevels[i].tmpI_float, icols * irows);
-            cvtCopyI32F2RGBA(imgLevels[i].tmpI_float, irows, icols, pixels, ix0, 0, rows, cols);
-            ix0 += icols;
+            uint32_t size = imgLevels[i].rows*imgLevels[i].cols;
+            cvtMag2floatI(imgLevels[i].gradI_float, imgLevels[i].tmpI_float, size);
+            cvtCopyI32F2RGBA(imgLevels[i].tmpI_float, imgLevels[i].rows, imgLevels[i].cols , pixels, ix0, 0, rows, cols);
+            ix0 += imgLevels[i].cols;
         }
         break;
     case 10:
@@ -450,9 +446,9 @@ Napi::Value show(const Napi::CallbackInfo &info)
     // original level
     case 5:
         cvtVal2RGBA(128, pixels, size);
-        cvtDrawEdges2RGBA(imgLevels[0].edgesL, pixels, rows, cols, 1.0f, {255, 255, 0});
-        cvtDrawEdges2RGBA(imgLevels[1].edgesL, pixels, rows, cols, 2.0f, {0, 255, 255});
-        cvtDrawEdges2RGBA(imgLevels[2].edgesL, pixels, rows, cols, 4.0f, {255, 0, 255});
+        cvtDrawEdges2RGBA(imgLevels[0].edgesL, pixels, rows, cols, 1.0f, 0, 0, {255, 255, 0});
+        if(nofLevels >= 2) cvtDrawEdges2RGBA(imgLevels[1].edgesL, pixels, rows, cols, 2.0f, 0, 0, {0, 255, 255});
+        if(nofLevels >= 3) cvtDrawEdges2RGBA(imgLevels[2].edgesL, pixels, rows, cols, 4.0f, 0, 0, {255, 0, 255});
         break;
     case 4:
         // edges on mag level
@@ -470,7 +466,7 @@ Napi::Value show(const Napi::CallbackInfo &info)
     case 2:
         // edges (dir-value) on grey level
         cvtGrey2RGBA(imgLevels[0].greyI_float, pixels, size);
-        cvtEdgPts2RGBA(imgLevels[0].edgesL, pixels, 1, rows, cols, 0, 0);
+        cvtDrawEdges2RGBA(imgLevels[0].edgesL, pixels, rows, cols, 1.0f, 0, 0, {255, 255, 0});
         break;
     case 1:
         // gradient magnitude
